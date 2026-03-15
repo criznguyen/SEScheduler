@@ -1,0 +1,72 @@
+# SME: Scheduler API + Worker + Postgres. Event Bus: set BROKER_TYPE=kafka|rabbitmq (và env tương ứng) để bật.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler
+      POSTGRES_DB: scheduler
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scheduler"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    command: ["/app/api"]
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://scheduler:scheduler@db:5432/scheduler?sslmode=disable
+      API_KEY: ${API_KEY:-change-me}
+      HTTP_PORT: 8080
+      # Event Bus: BROKER_TYPE=kafka → Kafka, BROKER_TYPE=rabbitmq → RabbitMQ, không set = noop
+      BROKER_TYPE: ${BROKER_TYPE:-}
+      BROKER_KAFKA_ADDR: ${BROKER_KAFKA_ADDR:-kafka:9092}
+      BROKER_RABBIT_URL: ${BROKER_RABBIT_URL:-amqp://guest:guest@rabbitmq:5672/}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["/app/worker"]
+    environment:
+      DATABASE_URL: postgres://scheduler:scheduler@db:5432/scheduler?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Optional: chạy khi dùng Event Bus với Kafka
+  kafka:
+    image: apache/kafka:3.9.0
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    profiles:
+      - kafka
+
+  # Optional: chạy khi dùng Event Bus với RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - rabbitmq
+
+volumes:
+  pgdata:

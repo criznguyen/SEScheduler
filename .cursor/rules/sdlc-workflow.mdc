@@ -1,0 +1,21 @@
+---
+description: SDLC multi-role workflow; on idea/request trigger pipeline through deployment (sub-agent per phase)
+alwaysApply: false
+globs: docs/sdlc/**/*, **/*.md
+---
+
+# SDLC Workflow
+
+**On idea/feature request:** Trigger full pipeline (PO → … → Deploy). One sub-agent per phase; run phases in sequence without stopping. See docs/sdlc/SDLC-WORKFLOW.md and docs/sdlc/agents/.
+
+1. **PO** — PRD, user stories → docs/sdlc/po/
+2. **Business BA** — FRS, process flows → docs/sdlc/ba/business/
+3. **Architect** — ADRs, diagrams → docs/sdlc/architecture/
+4. **Technical BA** — API specs, team breakdown → docs/sdlc/ba/technical/
+5. **QE (docs)** — Test plan, test cases → docs/sdlc/qe/
+6. **Dev** — After docs phase → **run implementation immediately**. Tech Lead + implementation roles by project (FE, Backend, Mobile, Embedded, Data/ML, Platform) → docs/sdlc/dev/{role}/
+7. **QE (testing)** — QE Lead (test framework, review) + Senior QE (10+ yrs, automation) → docs/sdlc/qe/{role}/
+8. **Deploy** — Docker Compose + K8s → docs/sdlc/deploy/
+
+**Each role runs as a sub-agent.** See docs/sdlc/agents/
+Full workflow: docs/sdlc/SDLC-WORKFLOW.md
